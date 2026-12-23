@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fresh,change,advance,cleanState,addOffer,filterPlaces,PLACES} from '../app/engine.mjs';
+test('fresh state',()=>assert.deepEqual(fresh(),{version:1,week:1,cash:2000,stock:0,price:30,marketing:0,owned:false,reputation:0,history:[],offers:[]}));
+test('open costs 400 only once',()=>{const s=change(fresh(),'open');assert.equal(s.cash,1600);assert.equal(change(s,'open'),s)});
+test('stock requires store',()=>{const s=fresh();assert.equal(change(s,'stock',10),s)});
+test('stock cost exact',()=>{const s=change(change(fresh(),'open'),'stock',20);assert.equal(s.cash,1360);assert.equal(s.stock,20)});
+test('insufficient funds and invalid quantity denied',()=>{const s={...fresh(),owned:true,cash:10};assert.equal(change(s,'stock',10),s);assert.equal(change(s,'stock',-1),s)});
+test('price and marketing choices constrained',()=>{const s=fresh();assert.equal(change(s,'price',0),s);assert.equal(change(s,'marketing',1000),s)});
+test('before opening week stays same',()=>{const s=fresh();assert.equal(advance(s),s)});
+test('one week computes nonnegative stock and exact cash',()=>{let s=change(change(fresh(),'open'),'stock',20);let t=advance(s);assert.equal(t.cash,s.cash+t.history[0].revenue-t.history[0].cost);assert.equal(t.stock,s.stock-t.history[0].sold);assert.equal(t.week,2)});
+test('eight weeks terminate',()=>{let s=change(fresh(),'open');for(let i=0;i<8;i++)s=advance(s);assert.equal(s.week,9);assert.equal(s.history.length,8);assert.equal(advance(s),s);assert.equal(change(s,'stock',10),s)});
+test('roundtrip saved game',()=>{let s=advance(change(change(fresh(),'open'),'stock',20));assert.deepEqual(cleanState(JSON.parse(JSON.stringify(s))),s)});
+test('malformed states reset',()=>{assert.deepEqual(cleanState({version:1,cash:-5}),fresh());assert.deepEqual(cleanState({...fresh(),history:[{}]}),fresh())});
+test('fixture offer only',()=>{const s=fresh();assert.equal(addOffer(s,{kind:'Venta',title:'personal data',place:'hub'}),s);let t=addOffer(s,{kind:'Venta',title:'Plantas de vivero',place:'hub'});assert.equal(t.offers.length,1);assert.equal(s.offers.length,0)});
+test('offer cap',()=>{let s=fresh();for(let i=0;i<14;i++)s=addOffer(s,{kind:'Servicio',title:'Taller de dibujo',place:'hub'});assert.equal(s.offers.length,12)});
+test('search accent insensitive and filtered',()=>{assert.equal(filterPlaces('Todo','cafe')[0].id,'cafe');assert.equal(filterPlaces('Donación','').length,1);assert.equal(filterPlaces('Todo','zzzz').length,0);assert.equal(filterPlaces('Todo','').length,PLACES.length)});
