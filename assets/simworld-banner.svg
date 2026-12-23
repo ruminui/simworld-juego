@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">SIMWORLD, simulación empresarial</title><desc id="desc">Una ciudad isométrica verde y dorada sobre fondo oscuro.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#081718"/><stop offset="1" stop-color="#142d2b"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fbe7b0"/><stop offset="1" stop-color="#b58a4b"/></linearGradient><linearGradient id="teal" x2="0" y2="1"><stop stop-color="#a3f8d7"/><stop offset="1" stop-color="#237665"/></linearGradient><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#7ce0c5" stroke-opacity=".08"/></pattern><radialGradient id="glow"><stop stop-color="#68e2c2" stop-opacity=".20"/><stop offset="1" stop-color="#68e2c2" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="420" rx="24" fill="url(#bg)"/><rect width="1200" height="420" rx="24" fill="url(#grid)"/>
+<ellipse cx="900" cy="210" rx="300" ry="210" fill="url(#glow)"/>
+<rect x="27" y="27" width="1146" height="366" rx="16" fill="none" stroke="#d5b577" stroke-opacity=".3"/>
+<g transform="translate(74 92)" font-family="Arial, Helvetica, sans-serif">
+<text y="6" fill="#d5b577" font-size="17" font-weight="700" letter-spacing="4">VIDEOJUEGO EN DESARROLLO</text>
+<text y="105" font-weight="900" letter-spacing="-3" font-size="89" fill="#e6f1e9">SIM<tspan fill="#7be0c5">WORLD</tspan></text>
+<rect y="129" width="111" height="4" rx="2" fill="#d5b577"/>
+<text y="174" fill="#ddede6" font-size="27" font-weight="600">Un mundo para crear y crecer.</text>
+<text y="214" fill="#a9c8bd" font-size="19">Simulación empresarial  ·  2D / 3D</text>
+<text y="246" fill="#a9c8bd" font-size="19">Desarrollo colaborativo</text>
+</g>
+<g transform="translate(828 205)">
+<circle r="164" fill="none" stroke="#6ed8c1" stroke-opacity=".23" stroke-width="1.5"/><circle r="148" fill="none" stroke="#e9ca88" stroke-opacity=".8" stroke-width="2" stroke-dasharray="90 15 114 20 50 20"/><ellipse rx="189" ry="64" transform="rotate(-21)" fill="none" stroke="#7be0c5" stroke-width="1.5" stroke-opacity=".6"/>
+<path d="M-135 55L0 128 135 55 0-18Z" fill="#1c4e44" stroke="#7be0c5" stroke-width="2"/>
+<path d="M-135 55V70L0 143V128Z" fill="#0c312c"/><path d="M0 128V143L135 70V55Z" fill="#286056"/>
+<g stroke="#102928" stroke-width="2" stroke-linejoin="round">
+<path d="M-30-108L13-131 54-109 11-86Z" fill="url(#gold)"/><path d="M-30-108V45L11 67V-86Z" fill="#b88e51"/><path d="M11-86V67L54 44V-109Z" fill="#6d5736"/>
+<path d="M-102-38L-60-61-22-40-64-17Z" fill="url(#teal)"/><path d="M-102-38V48L-64 69V-17Z" fill="#32796a"/><path d="M-64-17V69L-22 46V-40Z" fill="#22574e"/>
+<path d="M44-18L88-42 125-22 81 2Z" fill="url(#teal)"/><path d="M44-18V57L81 77V2Z" fill="#32796a"/><path d="M81 2V77L125 53V-22Z" fill="#24574f"/>
+<path d="M-37 48L-4 30 30 48-3 66Z" fill="url(#gold)"/><path d="M-37 48V73L-3 91V66Z" fill="#b88e51"/><path d="M-3 66V91L30 73V48Z" fill="#7b6038"/>
+</g>
+<g stroke="#f6dfaa" stroke-width="3" stroke-opacity=".8" stroke-linecap="round"><path d="M-18-84L-1-75M-18-62L-1-53M-18-40L-1-31M-18-18L-1-9M-18 4L-1 13M-18 26L-1 35"/><path d="M23-65L42-75M23-43L42-53M23-21L42-31M23 1L42-9M23 23L42 13"/></g>
+<circle cx="176" cy="-64" r="5" fill="#7be0c5"/><circle cx="-115" cy="119" r="4" fill="#d5b577"/><circle cx="2" cy="-164" r="4" fill="#d5b577"/>
+</g>
+</svg>
