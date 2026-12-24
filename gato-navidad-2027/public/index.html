@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100b24"><meta name="description" content="¡Una Navidad galáctica con el gato láser! Tocá el cielo y encendé fuegos artificiales virtuales.">
+<title>Gato Láser · Navidad 2027</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="game" aria-label="Gato Láser Navidad 2027">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="stars"></div>
+<header><div class="brand"><span class="badge">✦ EDICIÓN FESTIVA</span><h1>GATO <em>LÁSER</em><small>Navidad 2027</small></h1></div><div class="score" aria-label="Fuegos lanzados"><span>FUEGOS</span><strong id="score">00</strong></div></header>
+<section class="prompt" id="prompt"><span class="eyebrow">MISIÓN: ILUMINAR LA NOCHE</span><h2>El cielo es tuyo.</h2><p>Tocá cualquier lugar del cielo para lanzar un fuego artificial. ¡O tocá al gato!</p></section>
+<div class="city" aria-hidden="true"><svg viewBox="0 0 900 160" preserveAspectRatio="none"><path d="M0 160V100H37V61H65V105H91V80H132V40H160V99H190V74H219V120H255V45H291V100H321V65H359V115H396V92H438V48H474V90H530V69H557V121H592V56H625V95H660V71H700V104H733V35H765V111H810V63H841V92H875V52H900V160Z" fill="#121127" stroke="#50415b" stroke-width="1"/><path d="M33 104h13m98-50h10m116 13h9m171-5h10m285-9h9m86 40h10" stroke="#ffca7d" stroke-width="5" stroke-linecap="round"/></svg></div>
+<section class="controls">
+<div class="gato-wrap"><button id="cat" class="cat" aria-label="Lanzar un fuego artificial"><img src="gato.jpg" alt="Gato con ojos láser rojos" decoding="async"><span class="cat-tag">PULSÁ AL GATO</span></button></div>
+<div class="actions"><button id="fire" class="fire">✦ &nbsp; ¡DISPARAR!</button><button id="reset" class="reset" aria-label="Reiniciar contador">↻</button></div>
+<p class="foot">Fuegos 100% virtuales · Sin ruido · ¡Felices fiestas!</p>
+</section>
+<div id="toast" class="toast" aria-live="polite"></div>
+</main>
+<script src="game.js" defer></script>
+</body></html>
