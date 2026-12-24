@@ -1,16 +1,20 @@
-✔ cat click launches and actually draws burst (8.896212ms)
-✔ large fire button increments (1.117327ms)
-✔ sky touch launches exactly once (1.162956ms)
-✔ button does not double fire (1.147913ms)
-✔ reset clears particles and counter (1.244027ms)
-✔ reduced motion draws a static ring and stops (1.915005ms)
-✔ rapid taps stay functional and settle (27.585503ms)
-✔ backgrounding stops animation (1.142895ms)
-ℹ tests 8
+✔ rocket autonomously appears and rises (1.534393ms)
+✔ touching a valid rocket increments score and removes it (0.283115ms)
+✔ same rocket cannot score twice (0.271718ms)
+✔ missing target and free fire do not count normally (0.170355ms)
+✔ escaped rocket counts as missed (0.218208ms)
+✔ ten hits unlock 15s bonus (0.278518ms)
+✔ in bonus free fire grants points and countdown falls (0.183436ms)
+✔ bonus expires and ordinary targets return (0.244848ms)
+✔ reset resets score and clears rockets and bonus (1.145149ms)
+✔ maximum active targets bounded (1.658981ms)
+✔ invalid clock inputs ignored (0.128522ms)
+✔ bonus points do not unlock another bonus (0.280501ms)
+ℹ tests 12
 ℹ suites 0
-ℹ pass 8
+ℹ pass 12
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 147.385898
+ℹ duration_ms 111.251402
