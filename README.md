@@ -71,6 +71,10 @@ Somos un grupo de personas interesadas en desarrollar el proyecto. Las áreas y 
 - Revisemos los aportes antes de integrarlos.
 - Usá datos ficticios y recursos propios o autorizados. No incluyas claves, contraseñas, información personal ni bases de datos reales.
 
+## Plantillas para aportar ideas
+
+Si querés presentar una propuesta de diseño, ingeniería, investigación, gestión o software, podés usar el [kit comunitario A2 de EXOVIA Link](https://github.com/ruminui/exovia-link/tree/main/comunidad/kit-a2). Es una base educativa voluntaria; no hace falta compartir proyectos privados ni información personal.
+
 ## Tecnologías
 
 HTML · CSS · JavaScript · WebGL / Three.js
