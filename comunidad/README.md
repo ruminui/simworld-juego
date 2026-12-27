@@ -1,4 +1,4 @@
-# SIMWORLD Comunidad · prototipo 0.2
+# SIMWORLD Comunidad · prototipo 0.2.1
 Aplicación web jugable independiente, creada desde cero para explorar una ciudad costera imaginaria y probar decisiones de un comercio durante ocho semanas. No necesita cuenta ni conexión a un backend.
 - Mapa procedural con perspectiva 2.5D y vista superior 2D, marcadores, filtro, búsqueda, giro, arrastre y zoom.
 - Abrir comercio, invertir, comprar inventario, fijar precios, promocionar, avanzar semanas y consultar resultados.
