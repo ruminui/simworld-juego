@@ -38,9 +38,18 @@ function makeUpgrades(){
  for(const [key,u] of Object.entries(C.UPGRADES)){const b=document.createElement("button");b.type="button";const count=state.upgrades[key];b.disabled=count>=u.max||state.credits<u.cost;
   const name=document.createElement("span"),price=document.createElement("b");name.textContent=u.name;price.textContent=count>=u.max?"EQUIPADO":u.cost+" CR";b.append(name,price);b.addEventListener("click",()=>{if(C.buy(state,key)){makeUpgrades();refresh();}});box.append(b);}
 }
-function show2d(message="VISTA PIXEL"){request++;renderer?.dispose();renderer=null;mode="2d";$("gl").hidden=true;pixel.hidden=false;$("mode2d").setAttribute("aria-pressed","true");$("mode3d").setAttribute("aria-pressed","false");$("mode3d").disabled=false;setText("render-state",message);draw2d();}
+function show2d(message="VISTA PIXEL"){request++;renderer?.dispose();renderer=null;mode="2d";$("gl").hidden=true;$("soft3d").hidden=true;pixel.hidden=false;$("mode2d").setAttribute("aria-pressed","true");$("mode3d").setAttribute("aria-pressed","false");$("mode3d").disabled=false;setText("render-state",message);draw2d();}
 $("mode2d").addEventListener("click",()=>show2d());
-$("mode3d").addEventListener("click",async()=>{if(mode==="3d"||$("mode3d").disabled)return;let serial=++request;$("mode3d").disabled=true;setText("render-state","CARGANDO 3D…");try{const mod=await import("./retro-3d.js");if(serial!==request)return;const next=mod.createView($("gl"),()=>{if(serial===request)show2d("VISTA PIXEL · WEBGL NO DISPONIBLE");});if(serial!==request){next.dispose();return;}renderer=next;mode="3d";pixel.hidden=true;$("gl").hidden=false;$("mode2d").setAttribute("aria-pressed","false");$("mode3d").setAttribute("aria-pressed","true");setText("render-state","VISTA 3D REAL");renderer.update(state);}catch{if(serial===request)show2d("VISTA PIXEL · WEBGL NO DISPONIBLE");}finally{if(serial===request)$("mode3d").disabled=false;}});
+$("mode3d").addEventListener("click",async()=>{
+ if(mode==="3d"||$("mode3d").disabled)return;
+ let serial=++request;$("mode3d").disabled=true;setText("render-state","CARGANDO 3D…");
+ try{
+  const mod=await import("./retro-3d.js");if(serial!==request)return;
+  function activate(next,canvas,label){if(serial!==request){next.dispose();return;}renderer?.dispose();renderer=next;mode="3d";pixel.hidden=true;$("gl").hidden=canvas!==$("gl");$("soft3d").hidden=canvas!==$("soft3d");$("mode2d").setAttribute("aria-pressed","false");$("mode3d").setAttribute("aria-pressed","true");setText("render-state",label);renderer.update(state);}
+  function cpu(){if(serial!==request)return;try{activate(mod.createSoftwareView($("soft3d")),$("soft3d"),"VISTA 3D · RENDER CPU");}catch{show2d("VISTA PIXEL · 3D NO DISPONIBLE");}}
+  try{activate(mod.createView($("gl"),cpu),$("gl"),"VISTA 3D REAL");}catch{cpu();}
+ }catch{if(serial===request)show2d("VISTA PIXEL · 3D NO DISPONIBLE");}finally{if(serial===request)$("mode3d").disabled=false;}
+});
 $("start").addEventListener("click",()=>{if(state.paused)C.pause(state);else{if(["lost","won"].includes(state.phase))state=C.create();C.start(state);}restartArmed=false;refresh();});
 $("pause").addEventListener("click",()=>{C.pause(state);refresh();});
 $("restart").addEventListener("click",()=>{if(state.phase==="playing"&&!restartArmed){restartArmed=true;state.log="Volvé a tocar reiniciar para confirmar.";refresh();return;}state=C.create();restartArmed=false;lastPhase="";refresh();});

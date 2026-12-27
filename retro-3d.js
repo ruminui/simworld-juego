@@ -37,3 +37,36 @@ export function createView(canvas,onLost){
  function dispose(){if(disposed)return;disposed=true;canvas.removeEventListener("webglcontextlost",lost);world.dispose();renderer.dispose();}
  return {update,dispose};
 }
+
+// Deterministic CPU projection of the same Three scene for devices without
+// WebGL. No second game state, no remote rendering or network.
+export function createSoftwareView(canvas){
+ const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas 2D unavailable");
+ const world=createWorld(),scene=world.scene,camera=world.camera;
+ const verts=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]];
+ const faces=[[4,5,6,7],[1,0,3,2],[3,7,6,2],[0,1,5,4],[0,4,7,3],[5,1,2,6]];
+ const light=new THREE.Vector3(-.35,.85,.4).normalize();let disposed=false;
+ function update(state){
+  if(disposed)return;
+  // A bounded surface keeps the fallback lightweight on phones.
+  const w=Math.min(840,Math.max(240,canvas.clientWidth||420)),h=Math.round(w*11/15);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  camera.left=-7.8*w/h;camera.right=7.8*w/h;camera.top=7.8;camera.bottom=-7.8;camera.updateProjectionMatrix();
+  world.update(state);scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  const polygons=[];
+  scene.traverseVisible(m=>{
+   if(!m.isMesh)return;
+   const v=verts.map(a=>new THREE.Vector3(...a).applyMatrix4(m.matrixWorld)),color=m.material.color;
+   for(const face of faces){
+    const p=face.map(i=>v[i]),normal=new THREE.Vector3().subVectors(p[1],p[0]).cross(new THREE.Vector3().subVectors(p[2],p[0])).normalize();
+    const center=p.reduce((a,b)=>a.add(b),new THREE.Vector3()).multiplyScalar(.25);
+    if(normal.dot(camera.position.clone().sub(center))<0)continue;
+    const shade=.66+.34*Math.max(0,normal.dot(light)),pp=p.map(q=>q.clone().project(camera));
+    polygons.push({p:pp,z:pp.reduce((sum,q)=>sum+q.z,0)/4,c:color.clone().multiplyScalar(shade).getStyle()});
+   }
+  });
+  polygons.sort((a,b)=>b.z-a.z);ctx.fillStyle="#243c39";ctx.fillRect(0,0,w,h);
+  for(const f of polygons){ctx.beginPath();f.p.forEach((v,i)=>{const x=(v.x+1)*w/2,y=(1-v.y)*h/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle=f.c;ctx.fill();ctx.strokeStyle="#253c3980";ctx.lineWidth=.5;ctx.stroke();}
+ }
+ return {update,dispose(){if(!disposed){disposed=true;world.dispose();}}};
+}

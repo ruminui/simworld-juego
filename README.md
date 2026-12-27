@@ -29,7 +29,7 @@ Estamos construyendo el proyecto de manera colaborativa. Esta versión permite p
 
 ## Feria Relámpago (candidato independiente)
 
-Microjuego de entregas de cinco turnos, una misma partida con vista pixel 2D o escena 3D. Visitá `/retro.html`. Motor de reglas en `retro-core.js`; renderizadores separados; economía ficticia sin alterar la simulación comercial. Pruebas: `node --test test-retro.cjs`.
+Microjuego de entregas de cinco turnos, una misma partida con vista pixel 2D o escena 3D (WebGL y render por CPU si WebGL no está disponible). Visitá `/retro.html`. Motor de reglas en `retro-core.js`; renderizadores separados; economía ficticia sin alterar la simulación comercial. Pruebas: `node --test test-retro.cjs`.
 
 ## Estado del proyecto
 
