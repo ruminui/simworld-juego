@@ -1,15 +1,22 @@
 import {PLACES,fresh,cleanState,change,advance,forecast,addOffer,filterPlaces} from './engine.mjs';
 import {initScene} from './scene.mjs';
-import {createTurn,stepTurn,pauseTurn,result} from './turn.mjs';
+import {createTurn,stepTurn,pauseTurn,result,DEPOT} from './turn.mjs';
+import {OPTIONS,defaultAvatar,cleanAvatar,paintAvatar,createExplorer,stepExplorer,interactExplorer,nearby} from './avatar.mjs';
 const $=id=>document.getElementById(id), key='simworld-community-v1';
-let state=fresh(),kind='Todo',selected='',active='explore',turn=null,turnBase=null,frame=0,prev=0,acc=0,held=[0,0],pointer=null,keys=new Map();
+let state=fresh(),kind='Todo',selected='',active='explore',turn=null,turnBase=null,frame=0,prev=0,acc=0,held=[0,0],pointer=null,keys=new Map(),pendingDir=null,pendingAction=false,avatar=defaultAvatar();
 try{state=cleanState(JSON.parse(localStorage.getItem(key)||'null'))}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function elem(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const scene=initScene($('world'),$('markers'),id=>{if(turn)return;switchTab('explore');select(id)},$('turn-overlay'));
+let mdpGraph=null,mdpModule=null,mdpView=null,mdpLoading=false;
+const avatarKey='simworld-community-avatar-v1';
+try{avatar=cleanAvatar(JSON.parse(localStorage.getItem(avatarKey)||'null'));}catch{}
+function renderAvatar(){const c=$('avatar-preview').getContext('2d');c.clearRect(0,0,96,96);paintAvatar(c,48,84,4,avatar);scene.setAvatar(avatar);}
+for(const k of Object.keys(OPTIONS)){const el=$('avatar-'+k);for(const v of OPTIONS[k]){const o=elem('option',v);o.value=v;el.append(o)}el.value=avatar[k];el.onchange=()=>{if(turn)return;avatar=cleanAvatar({...avatar,[k]:el.value});try{localStorage.setItem(avatarKey,JSON.stringify(avatar))}catch{}renderAvatar()};}
+renderAvatar();
 const categories=['Todo','Lugar','Organización','Venta','Trueque','Donación','Servicio'];
 const titles={explore:['Encontrá oportunidades.','Recorré la costa, descubrí comercios y construí tu propia experiencia.'],play:['Tu negocio, tu decisión.','Administrá capital, inventario y precios durante ocho semanas.'],create:['Compartí una idea.','Sólo ejemplos ficticios, guardados en tu partida.'],progress:['Tu recorrido.','Revisá los resultados de cada semana.']};
-function switchTab(tab){if(turn&&tab!=='play')return;active=tab;for(const id of Object.keys(titles))$(id).hidden=id!==tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});$('panel-title').textContent=titles[tab][0];$('panel-desc').textContent=titles[tab][1];refresh()}
+function switchTab(tab){if(turn&&tab!==active)return;active=tab;for(const id of Object.keys(titles))$(id).hidden=id!==tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});$('panel-title').textContent=titles[tab][0];$('panel-desc').textContent=titles[tab][1];refresh()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 for(const k of categories){const b=elem('button',k);b.type='button';b.dataset.kind=k;b.onclick=()=>{kind=k;renderPlaces()};$('filters').append(b)}
 $('search').oninput=renderPlaces;
@@ -31,29 +38,47 @@ function renderOffers(){const box=$('offer-list');box.replaceChildren(elem('h3',
 function renderProgress(){const b=$('progress-summary');b.replaceChildren();b.append(elem('div','Capital: $'+state.cash+' · reputación: '+state.reputation,'notice'));const h=$('history');h.replaceChildren();for(const r of state.history){const d=elem('div',null,'history-row');d.append(elem('b','Semana '+r.week),elem('span',r.sold+' ventas'),elem('span',(r.profit>=0?'+':'')+'$'+r.profit));h.append(d)}if(!state.history.length)h.append(elem('p','Todavía no jugaste ninguna semana.','fine'))}
 $('reset').onclick=()=>{if(turn)return;if(confirm('¿Reiniciar sólo tu partida de este navegador?')){state=fresh();kind='Todo';selected='';$('search').value='';scene.select('');save();refresh()}}
 function refresh(){for(const p of PLACES){const marker=$('markers').querySelector('[data-place="'+p.id+'"]'),count=state.offers.filter(o=>o.place===p.id).length;if(count)marker.dataset.offers=String(count);else delete marker.dataset.offers}if(active==='explore')renderPlaces();if(active==='play')renderPlay();if(active==='create')renderOffers();if(active==='progress')renderProgress()}
-$('home').onclick=scene.home;$('plus').onclick=()=>scene.zoom(.15);$('minus').onclick=()=>scene.zoom(-.15);$('rotate').onclick=scene.rotate;$('view').onclick=()=>{const flat=scene.toggle();$('view').textContent=flat?'Perspectiva 3D':'2D Pixel';$('view').setAttribute('aria-pressed',String(flat));if(turn)renderTurn()};switchTab('explore');
+$('home').onclick=()=>turn?.mode==='mdp'?mdpView.overview():scene.home();$('plus').onclick=()=>turn?.mode==='mdp'?mdpView.zoom(1):scene.zoom(.15);$('minus').onclick=()=>turn?.mode==='mdp'?mdpView.zoom(-1):scene.zoom(-.15);$('rotate').onclick=()=>turn?.mode==='mdp'?mdpView.rotate():scene.rotate();function showView(flat){if(turn?.mode==='mdp')mdpView.setFlat(flat);else scene.setFlat(flat);$('view').textContent=flat?(turn?.mode==='mdp'?'Perspectiva 2.5D':'Perspectiva 3D'):'2D Pixel';$('view').setAttribute('aria-pressed',String(flat));$('map').classList.toggle('pixel-mode',flat);if(turn)renderTurn();}
+$('view').onclick=()=>showView($('view').getAttribute('aria-pressed')!=='true');switchTab('explore');
 
-function clearTurnInput(){held=[0,0];pointer=null;keys.clear();document.querySelectorAll('.turn-pad .held').forEach(b=>b.classList.remove('held'));}
-function renderTurn(){if(!turn)return;const t=turn;$('turn-clock').textContent=Math.ceil(t.remaining/10)+' s';$('turn-deliveries').textContent=t.served+'/'+t.max+' ventas';$('turn-target').textContent=t.carry&&t.order?'Entrega: '+t.order.name:'Recogé en Centro comunitario';$('turn-order').textContent=t.order?('Lote '+t.carry+' · pedido '+t.order.name+' · '+Math.ceil(t.order.ticks/10)+' s'):'Resultado: '+t.served+' unidades, $'+t.served*t.price+' de ingresos antes de costos.';if($('turn-status').textContent!==t.log)$('turn-status').textContent=t.log;$('turn-pause').disabled=t.phase!=='playing';$('turn-pause').textContent=t.paused?'Continuar':'Pausar';$('turn-apply').hidden=t.phase!=='finished';$('turn-apply').disabled=t.phase!=='finished';scene.setTurn(t);const m=scene.metrics();$('turn-measure').textContent=m.polygons+' polígonos Canvas (no mallas) · '+m.triangleEquivalents+' triángulos equivalentes.';}
-function tick(now){if(!turn)return;const dt=Math.min(300,now-prev);prev=now;if(turn.phase==='playing'&&!turn.paused){acc+=dt;let changed=false;while(acc>=100){acc-=100;let d=held;if(pointer===null){d=[0,0];for(const v of keys.values())d=v;}stepTurn(turn,...d);changed=true;}if(changed)renderTurn();}else acc=0;frame=requestAnimationFrame(tick);}
-$('play-turn').onclick=()=>{
- if(turn)return;const t=createTurn(state,2027+state.week);if(!t)return;
- turn=t;turnBase=state;clearTurnInput();$('turn-hud').hidden=false;$('turn-pad').hidden=false;document.querySelectorAll('.tab').forEach(b=>b.disabled=b.dataset.tab!=='play');
- scene.setVisible(PLACES.map(p=>p.id));scene.home();renderPlay();renderTurn();prev=performance.now();acc=0;frame=requestAnimationFrame(tick);
+function clearTurnInput(){held=[0,0];pointer=null;keys.clear();pendingDir=null;pendingAction=false;document.querySelectorAll('.turn-pad .held').forEach(b=>b.classList.remove('held'));}
+function renderTurn(){if(!turn)return;const t=turn,city=t.mode==='mdp',free=city||t.mode==='explore';$('turn-kind').textContent=city?'MAR DEL PLATA':free?'EXPLORACIÓN LIBRE':'TURNO ACTIVO';$('turn-clock').textContent=free?'Sin reloj':Math.ceil(t.remaining/10)+' s';$('turn-deliveries').textContent=free?'Coordenadas '+Math.round(t.x)+', '+Math.round(t.y):t.served+'/'+t.max+' ventas';$('turn-target').textContent=free?(city?'A muestra la calle · ⌂ mapa completo':(nearby(t)?.name||'Buscá un lugar marcado')):(t.carry&&t.order?'Entrega: '+t.order.name:'Recogé en Centro comunitario')+' · A para interactuar';if($('console-log').textContent!==t.log)$('console-log').textContent=t.log;$('console-pause').textContent=t.paused?'Seguir':'Pausa';$('console-pause').disabled=t.phase!=='playing';$('console-a').disabled=t.paused||t.phase!=='playing';
+ if(free){if($('free-note').textContent!==t.log)$('free-note').textContent=t.log;}else{$('turn-order').textContent=t.order?('Lote '+t.carry+' · pedido '+t.order.name+' · '+Math.ceil(t.order.ticks/10)+' s'):'Resultado: '+t.served+' unidades, $'+t.served*t.price+' de ingresos antes de costos.';if($('turn-status').textContent!==t.log)$('turn-status').textContent=t.log;$('turn-pause').disabled=t.phase!=='playing';$('turn-pause').textContent=t.paused?'Continuar':'Pausar';$('turn-apply').hidden=t.phase!=='finished';$('turn-apply').disabled=t.phase!=='finished';}
+ if(city){mdpView.render(t);return;}scene.setTurn(t);const m=scene.metrics();$('turn-measure').textContent=m.polygons+' polígonos Canvas (no mallas) · '+m.triangleEquivalents+' triángulos equivalentes.';}
+function tick(now){if(!turn)return;const dt=Math.min(300,now-prev);prev=now;if(turn.phase==='playing'&&!turn.paused){acc+=dt;let changed=false;while(acc>=100){acc-=100;let d=held;if(pointer===null){d=[0,0];for(const v of keys.values())d=v;}if(pendingDir){d=pendingDir;pendingDir=null;}const a=pendingAction;pendingAction=false;if(turn.mode==='mdp'){mdpModule.walkCity(mdpGraph,turn,...d,a);}else if(turn.mode==='explore'){stepExplorer(turn,...d);if(a)interactExplorer(turn);}else stepTurn(turn,...d,a);changed=true;}if(changed)renderTurn();}else acc=0;frame=requestAnimationFrame(tick);}
+function beginTurn(t){
+ turn=t;turnBase=state;clearTurnInput();if(t.mode==='mdp'){$('map').classList.add('mdp-active');$('mdp-city').hidden=false;$('mdp-credit').hidden=false;document.querySelector('.watermark').textContent='MAR DEL PLATA · MAPA REAL';$('home').title='Alternar mapa completo y posición del avatar';}$('turn-hud').hidden=false;$('console').hidden=false;$('map').classList.add('playing');$('free-roam').disabled=true;$('mdp-roam').disabled=true;$('mdp-district').disabled=true;for(const k of Object.keys(OPTIONS))$('avatar-'+k).disabled=true;document.querySelectorAll('.tab').forEach(b=>b.disabled=b.dataset.tab!==active);
+ if(t.mode==='mdp'){mdpView.resize();}else{scene.setVisible(PLACES.map(p=>p.id));scene.home();}showView(true);if(t.mode==='delivery')renderPlay();renderTurn();prev=performance.now();acc=0;frame=requestAnimationFrame(tick);
  if(innerWidth<=760)$('map').scrollIntoView({block:'start',behavior:'auto'});
+}
+$('mdp-roam').onclick=async()=>{
+ if(turn||mdpLoading)return;mdpLoading=true;$('mdp-roam').disabled=true;$('free-roam').disabled=true;$('mdp-status').textContent='Cargando red vial real…';
+ try{
+  if(!mdpGraph){mdpModule=await import('./mdp.mjs');const r=await fetch('./mdp-roads.json');if(!r.ok)throw Error('Mapa no disponible');mdpGraph=mdpModule.buildRoadGraph(await r.json());
+   const district=$('mdp-district'),selection=district.value;district.replaceChildren();
+   for(const p of [...mdpGraph.data.places].sort((a,b)=>a[0].localeCompare(b[0],'es'))){const o=elem('option',p[0]);o.value=p[0];district.append(o);}district.value=selection;
+  }
+  if(turn||active!=='explore')return;
+  mdpView=mdpModule.initCity($('mdp-city'),mdpGraph,avatar);beginTurn(mdpModule.startCity(mdpGraph,$('mdp-district').value||'Centro'));
+  $('mdp-status').textContent='Mapa real · '+mdpGraph.data.roads.length.toLocaleString('es-AR')+' tramos · '+mdpGraph.data.places.length+' lugares. Datos OSM '+mdpGraph.data.timestamp.slice(0,10)+'.';
+ }catch(e){$('mdp-status').textContent='No se pudo cargar el mapa de Mar del Plata. Volvé a intentar; el entrenamiento sigue disponible.';}
+ finally{mdpLoading=false;if(!turn){$('mdp-roam').disabled=false;$('free-roam').disabled=false;}}
 };
+$('free-roam').onclick=()=>{if(!turn)beginTurn(createExplorer());};
+$('play-turn').onclick=()=>{if(turn)return;const t=createTurn(state,2027+state.week,true);if(t)beginTurn(t);};
 function endTurn(apply){
  if(!turn)return;
- const sold=apply&&state===turnBase?result(turn,state):null;
+ const isCity=turn.mode==='mdp',free=isCity||turn.mode==='explore';const sold=apply&&!free&&state===turnBase?result(turn,state):null;
  if(apply&&sold===null){$('turn-status').textContent='No se puede aplicar aún o la semana cambió.';return;}
- cancelAnimationFrame(frame);turn=null;turnBase=null;clearTurnInput();scene.setTurn(null);$('turn-hud').hidden=true;$('turn-pad').hidden=true;document.querySelectorAll('.tab').forEach(b=>b.disabled=false);
- if(apply){state=advance(state,sold);save();}refresh();if(!apply)$('report').textContent='Turno cancelado. Tu capital e inventario siguen intactos.';
+ cancelAnimationFrame(frame);turn=null;turnBase=null;clearTurnInput();scene.setTurn(null);$('turn-hud').hidden=true;$('console').hidden=true;$('map').classList.remove('playing');if(isCity){$('map').classList.remove('mdp-active');$('mdp-city').hidden=true;$('mdp-credit').hidden=true;document.querySelector('.watermark').textContent='COSTA DEL SOL · DISTRITO 01';$('home').title='Centrar mapa';}scene.resize();$('free-roam').disabled=false;$('mdp-roam').disabled=false;$('mdp-district').disabled=false;for(const k of Object.keys(OPTIONS))$('avatar-'+k).disabled=false;document.querySelectorAll('.tab').forEach(b=>b.disabled=false);
+ if(apply){state=advance(state,sold);save();}refresh();if(!apply){if(free)$('free-note').textContent='Exploración terminada. Tu personaje se conserva.';else $('report').textContent='Turno cancelado. Tu capital e inventario siguen intactos.';}
 }
 $('turn-apply').onclick=()=>endTurn(true);$('turn-cancel').onclick=()=>endTurn(false);
-$('turn-pause').onclick=()=>{if(turn){pauseTurn(turn);clearTurnInput();renderTurn();}};
+function togglePause(){if(turn){pauseTurn(turn);clearTurnInput();renderTurn();}}
+$('turn-pause').onclick=togglePause;$('console-pause').onclick=togglePause;$('console-b').onclick=()=>endTurn(false);$('console-a').onclick=()=>{if(turn&&!turn.paused&&turn.phase==='playing')pendingAction=true;};
 const dirs={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
-window.addEventListener('keydown',e=>{if(!turn||turn.paused||turn.phase!=='playing')return;let k=e.key.length===1?e.key.toLowerCase():e.key;if(Object.hasOwn(dirs,k)){e.preventDefault();if(!e.repeat)keys.set(k,dirs[k]);}});
+window.addEventListener('keydown',e=>{if(!turn)return;let k=e.key.length===1?e.key.toLowerCase():e.key;if(['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName)||e.target?.tagName==='BUTTON'&&k===' ')return;if(k==='Escape'||k==='x'){e.preventDefault();if(!e.repeat)endTurn(false);return;}if(turn.paused||turn.phase!=='playing')return;if(Object.hasOwn(dirs,k)){e.preventDefault();if(!e.repeat){keys.set(k,dirs[k]);pendingDir=dirs[k];}}else if(k===' '||k==='z'){e.preventDefault();if(!e.repeat)pendingAction=true;}});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
-for(const b of document.querySelectorAll('[data-turn-dir]')){b.addEventListener('pointerdown',e=>{if(!turn||turn.paused||turn.phase!=='playing'||pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(e.pointerId);held=b.dataset.turnDir.split(',').map(Number);b.classList.add('held');});const stop=e=>{if(e.pointerId===pointer){pointer=null;held=[0,0];b.classList.remove('held');}};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,stop);}
-window.addEventListener('blur',clearTurnInput);document.addEventListener('visibilitychange',()=>{if(document.hidden&&turn&&turn.phase==='playing'&&!turn.paused){pauseTurn(turn);clearTurnInput();renderTurn();}});
+for(const b of document.querySelectorAll('[data-turn-dir]')){b.addEventListener('pointerdown',e=>{if(!turn||turn.paused||turn.phase!=='playing'||pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(e.pointerId);held=b.dataset.turnDir.split(',').map(Number);pendingDir=held;b.classList.add('held');});const stop=e=>{if(e.pointerId===pointer){pointer=null;held=[0,0];b.classList.remove('held');}};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,stop);}
+window.addEventListener('resize',()=>{if(turn?.mode==='mdp')mdpView?.resize();});window.addEventListener('blur',clearTurnInput);document.addEventListener('visibilitychange',()=>{if(document.hidden&&turn&&turn.phase==='playing'&&!turn.paused){pauseTurn(turn);clearTurnInput();renderTurn();}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

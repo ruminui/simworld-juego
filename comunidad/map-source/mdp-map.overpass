@@ -1,0 +1,1 @@
+[out:json][timeout:25];(way["highway"~"^(trunk|primary|secondary|tertiary|residential|unclassified|living_street)$"](-38.14,-57.70,-37.88,-57.49);way["natural"="coastline"](-38.14,-57.70,-37.88,-57.49);node["place"~"^(suburb|neighbourhood|city)$"]["name"](-38.14,-57.70,-37.88,-57.49););out geom;
