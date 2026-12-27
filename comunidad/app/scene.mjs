@@ -1,15 +1,16 @@
 import {PLACES} from './engine.mjs';
+import {DEPOT,carts} from './turn.mjs';
 function rand(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
-export function initScene(canvas,markers,onSelect){
- const c=canvas.getContext('2d');let w,h,dpr,zoom=1,rot=0,flat=false,panX=0,panY=0,visible=new Set(PLACES.map(p=>p.id)),selected='';
+export function initScene(canvas,markers,onSelect,overlay=null){
+ const c=canvas.getContext('2d'),oc=overlay?.getContext('2d');let turn=null,polygons=0,triangleEquivalents=0,staticDraws=0,overlayDraws=0;let w,h,dpr,zoom=1,rot=0,flat=false,panX=0,panY=0,visible=new Set(PLACES.map(p=>p.id)),selected='';
  const props=Array.from({length:120},(_,i)=>({x:(i%10)+.25+rand(i+3)*.3,y:Math.floor(i/10)+.2+rand(i+8)*.3,seed:rand(i+44)}));
  const coast=y=>11.1+.48*Math.sin(y*.53)+.3*Math.cos(y*.81);
  let project;
- function polygon(ps,color,line){c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();if(line){c.strokeStyle=line;c.lineWidth=1;c.stroke()}}
+ function polygon(ps,color,line){polygons++;triangleEquivalents+=Math.max(0,ps.length-2);c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();if(line){c.strokeStyle=line;c.lineWidth=1;c.stroke()}}
  function line(ps,color,width=1){c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke()}
  const shade=(s,f)=>'#'+s.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,'0')).join('');
  function draw(){
-  if(!c||!w||!h)return; c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const desktop=w>760,left=desktop?345:0;
+  if(!c||!w||!h)return; polygons=0;triangleEquivalents=0;staticDraws++;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const desktop=w>760,left=desktop?345:0;
   const scale=Math.min((w-left)/13,h/12)*zoom,ox=left+(w-left)*.40+panX,oy=h*(flat?.54:.55)+panY;
   project=(x,y,z=0)=>{const a=x-5,b=y-6,cs=Math.cos(rot),sn=Math.sin(rot),u=a*cs-b*sn,v=a*sn+b*cs,f=flat?1:Math.max(.68,1+v*.027);return [ox+(u+(flat?0:v*.23))*scale*f,oy+v*scale*(flat?.92:.55)*f-z*scale*(flat?0:.88)*f]};
   const pt=project;
@@ -49,9 +50,21 @@ export function initScene(canvas,markers,onSelect){
   items.sort((a,b)=>pt(a.x,a.y)[1]-pt(b.x,b.y)[1]).forEach(x=>x.fn());
   for(let k=0;k<5;k++){const [x,y]=pt(12.5+rand(k+5)*3,1+2.3*k);polygon([[x-12,y],[x+16,y],[x+9,y+5],[x-10,y+5]],'#fffdf1');line([[x-12,y+7],[x+19,y+7]],'#9ee7ef',1);if(k%2===0)polygon([[x,y-15],[x,y],[x+9,y]],'#fffff3')}
   for(const p of PLACES){const b=markers.querySelector('[data-place="'+p.id+'"]'),[x,y]=pt(p.x,p.y,flat?0:p.id==='office'?2.4:.9);b.style.left=x+'px';b.style.top=y+'px';b.hidden=!visible.has(p.id)||x<16||x>w-12||y<44||y>h;b.classList.toggle('selected',selected===p.id)}
+  drawTurn();
  }
- function size(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));draw()}
+ function drawTurn(){
+ if(!oc||!w||!h||!project)return;overlayDraws++;oc.setTransform(dpr,0,0,dpr,0,0);oc.clearRect(0,0,w,h);if(!turn)return;
+ const t=turn, point=(x,y,z=0)=>project(x,y,z);
+ const marker=(p,color)=>{const a=point(p.x,p.y,flat?0:.2);oc.strokeStyle=color;oc.lineWidth=3;oc.beginPath();oc.ellipse(a[0],a[1],13,flat?13:7,0,0,Math.PI*2);oc.stroke();};
+ marker(DEPOT,"#67d9ff");if(t.order)marker(t.order,"#ffe16c");
+ const target=t.carry&&t.order?t.order:DEPOT,p=point(t.x,t.y),end=point(target.x,target.y);
+ oc.save();oc.setLineDash([4,5]);oc.strokeStyle="#fff4a280";oc.lineWidth=2;oc.beginPath();oc.moveTo(...p);oc.lineTo(...point(target.x,t.y));oc.lineTo(...end);oc.stroke();oc.restore();
+ for(const car of carts(t)){const [x,y]=point(car.x,car.y);oc.fillStyle="#af6454";oc.fillRect(x-5,y-5,10,7);oc.fillStyle="#f4c397";oc.fillRect(x-2,y-4,4,3);}
+ const size=Math.max(3.5,Math.min(5,w/150)),x=Math.round(p[0]),y=Math.round(p[1]-(flat?0:8));const rect=(a,b,ww,hh,color)=>{oc.fillStyle=color;oc.fillRect(x+a*size,y+b*size,ww*size,hh*size);};
+ rect(-2,-4,4,1,"#313c3b");rect(-1,-3,2,2,"#efbd86");rect(-2,-1,4,3,"#547c94");rect(-2,2,1,1,"#1d2c36");rect(1,2,1,1,"#1d2c36");if(t.carry)rect(2,-1,2,2,"#edce75");
+}
+function size(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;dpr=flat?Math.max(.5,Math.min(.85,(window.devicePixelRatio||1)*.55)):Math.min(1.5,window.devicePixelRatio||1);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));canvas.style.imageRendering=flat?"pixelated":"auto";if(overlay){overlay.width=canvas.width;overlay.height=canvas.height;overlay.style.imageRendering=flat?"pixelated":"auto";}draw()}
  for(const p of PLACES){const b=document.createElement('button');b.type='button';b.className='marker';b.dataset.place=p.id;b.textContent=p.icon;b.title=p.name;b.setAttribute('aria-label',p.name);b.addEventListener('click',()=>onSelect(p.id));markers.append(b)}
  let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;panX+=e.clientX-pointer.x;panY+=e.clientY-pointer.y;pointer.x=e.clientX;pointer.y=e.clientY;draw()});for(const t of ['pointerup','pointercancel'])canvas.addEventListener(t,()=>pointer=null);
- window.addEventListener('resize',size);size();return{setVisible(ids){visible=new Set(ids);draw()},select(id){selected=id;draw()},zoom(delta){zoom=Math.max(.65,Math.min(2.2,zoom+delta));draw()},rotate(){rot=rot>=.35?-.35:rot+.35;draw()},toggle(){flat=!flat;draw();return flat},home(){panX=panY=rot=0;zoom=1;draw()}}
+ window.addEventListener('resize',size);size();return{setVisible(ids){visible=new Set(ids);draw()},select(id){selected=id;draw()},zoom(delta){zoom=Math.max(.65,Math.min(2.2,zoom+delta));draw()},rotate(){rot=rot>=.35?-.35:rot+.35;draw()},toggle(){flat=!flat;size();return flat},home(){panX=panY=rot=0;zoom=1;draw()},setTurn(t){turn=t;drawTurn()},metrics(){return {backend:"Canvas perspectiva/pixel",polygons,triangleEquivalents,staticDraws,overlayDraws,geometryMeshes:0};}}
 }

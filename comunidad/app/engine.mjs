@@ -24,10 +24,15 @@ export function change(s,action,value){
  if(action==='marketing'&&[0,40,80].includes(value))return {...s,marketing:value};
  return s;
 }
-export function advance(s){
- if(!s.owned||s.week>8)return s;
- const rent=70, campaign=Math.min(s.marketing,Math.max(0,s.cash-rent)), demand=Math.max(4,16+(s.week%3)*3+Math.floor(campaign/10)+Math.floor(s.reputation/5)-(s.price-20));
- const sold=Math.min(s.stock,demand),revenue=sold*s.price,cost=Math.min(s.cash+revenue,rent+campaign),cash=s.cash+revenue-cost;
+export function forecast(s){
+ if(!s.owned||s.week>8)return null;
+ const rent=70,campaign=Math.min(s.marketing,Math.max(0,s.cash-rent)),demand=Math.max(4,16+(s.week%3)*3+Math.floor(campaign/10)+Math.floor(s.reputation/5)-(s.price-20));
+ return Object.freeze({rent,campaign,demand,maxSales:Math.min(s.stock,demand),price:s.price});
+}
+export function advance(s,served=undefined){
+ const f=forecast(s);if(!f)return s;
+ if(served!==undefined&&(!Number.isSafeInteger(served)||served<0||served>f.maxSales))return s;
+ const sold=served===undefined?f.maxSales:served,revenue=sold*s.price,cost=Math.min(s.cash+revenue,f.rent+f.campaign),cash=s.cash+revenue-cost;
  const entry={week:s.week,sold,revenue,cost,profit:revenue-cost-sold*12,cash};
  return {...s,week:s.week+1,cash,stock:s.stock-sold,reputation:Math.min(100,s.reputation+(sold>=10?5:sold>0?2:0)),history:[...s.history,entry]};
 }
