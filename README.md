@@ -27,6 +27,10 @@ Estamos construyendo el proyecto de manera colaborativa. Esta versión permite p
 | **Avatar** | Personalizar el personaje, sus opciones visuales y su perfil de demostración. |
 | **Progreso de partida** | Guardar voluntariamente una partida local y exportar un reporte de la temporada. |
 
+## Feria Relámpago (candidato independiente)
+
+Microjuego de entregas de cinco turnos, una misma partida con vista pixel 2D o escena 3D. Visitá `/retro.html`. Motor de reglas en `retro-core.js`; renderizadores separados; economía ficticia sin alterar la simulación comercial. Pruebas: `node --test test-retro.cjs`.
+
 ## Estado del proyecto
 
 > **Prototipo jugable en desarrollo.** La edición de este repositorio es autónoma, con datos ficticios. Todavía no incluye cuentas reales, economía real, pagos, servidores multijugador ni persistencia compartida.

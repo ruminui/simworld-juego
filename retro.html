@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SIMWORLD · Feria Relámpago</title><meta name="description" content="Un microjuego de entregas y gestión con dos vistas, un solo mundo."><link rel="stylesheet" href="./retro.css"></head>
+<body>
+<header class="top"><a class="back" href="./invitado.html">‹ SIMWORLD</a><span class="tag">LAB JUGABLE · 01</span><a href="./simulador.html" class="back">Simulador ↗</a></header>
+<main>
+<section class="intro"><div><div class="eyebrow"><span class="dot"></span> COSTA PIXEL / PROTOTIPO</div><h1>FERIA<br><em>RELÁMPAGO</em></h1><p>Una ciudad, un depósito y pedidos al límite. Cargá, entregá, mejorá tu personaje y superá cinco turnos.</p></div><div class="stamp"><span>2D + 3D</span><b>MISMA PARTIDA</b></div></section>
+<div class="game-grid">
+<section class="console" aria-label="Juego">
+<div class="console-top"><span><i></i> SIMWORLD / POCKET LAB</span><div class="view-switch" role="group" aria-label="Vista"><button id="mode2d" aria-pressed="true">2D PIXEL</button><button id="mode3d" aria-pressed="false">3D</button></div></div>
+<div class="hud"><div><small>TURNO</small><strong id="wave">01/05</strong></div><div><small>TIEMPO</small><strong id="time">50s</strong></div><div><small>CRÉDITOS</small><strong id="credits">020</strong></div><div><small>ENTREGAS</small><strong id="deliveries">0/4</strong></div></div>
+<div class="screen" id="screen">
+<canvas id="pixel" width="240" height="176" aria-label="Mapa retro de feria"></canvas><canvas id="gl" aria-label="Feria tridimensional" hidden></canvas>
+<div class="overlay" id="overlay"><span class="pill" id="overlay-kicker">NUEVA PARTIDA</span><h2 id="overlay-title">¿Listo para repartir?</h2><p id="overlay-text">El depósito está a la izquierda. Llevá la caja al puesto que brilla.</p><div id="upgrade-list" hidden></div><button class="primary" id="start">INICIAR TURNO</button></div>
+</div>
+<div class="status" role="status" id="status">Prepará tu primera ronda.</div>
+<div class="control-deck"><div class="control-set"><div class="dpad" aria-label="Direcciones"><button class="up" data-dir="0,-1" aria-label="Arriba">▲</button><button class="left" data-dir="-1,0" aria-label="Izquierda">◀</button><button class="center" tabindex="-1" disabled>●</button><button class="right" data-dir="1,0" aria-label="Derecha">▶</button><button class="down" data-dir="0,1" aria-label="Abajo">▼</button></div><span>FLECHAS / WASD</span></div><div class="control-set"><button class="round" id="pause" aria-label="Pausar" disabled>Ⅱ</button><span>PAUSA</span></div><div class="control-set"><button class="round secondary-round" id="restart" aria-label="Reiniciar">↻</button><span>REINICIAR</span></div></div>
+</section>
+<aside class="side">
+<section class="mission"><span class="eyebrow">01 / PEDIDO ACTIVO</span><h2 id="destination">En espera</h2><div class="progress"><i id="order-bar"></i></div><p id="order-time">Iniciá un turno para recibir pedidos.</p><div class="inventory"><span>CAJAS <b id="carry">0/1</b></span><span>RECOMPENSA <b id="reward">—</b></span></div><p class="mini"><i class="swatch depot"></i> Depósito · <i class="swatch order"></i> Destino activo · <i class="swatch traffic"></i> Tráfico</p></section>
+<section class="mission"><span class="eyebrow">02 / ECONOMÍA</span><h2>La feria se paga sola.</h2><dl><div><dt>Capital inicial</dt><dd>20</dd></div><div><dt>Ingresos</dt><dd id="earned">0</dd></div><div><dt>Gastos</dt><dd id="spent">0</dd></div><div><dt>Pedidos vencidos</dt><dd id="missed">0</dd></div></dl><p class="mini">Cada caja cuesta 4 créditos. Las ventas financian las mejoras. Sin dinero real ni conexión.</p></section>
+<section class="notes"><b>Una base para crear juntos.</b><p>Mapas, arte pixel, modelos 3D, sonido, misiones, balance y nuevas mecánicas pueden crecer por módulos. Esta partida no altera tu temporada comercial de SIMWORLD.</p></section>
+</aside>
+</div><footer>SIMWORLD · prototipo local independiente · arte original y datos ficticios <span id="render-state">VISTA PIXEL</span></footer>
+</main>
+<script src="./retro-core.js"></script><script src="./retro-ui.js"></script></body></html>
