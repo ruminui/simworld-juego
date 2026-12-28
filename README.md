@@ -17,11 +17,11 @@ EN DESARROLLO · PROTOTIPO JUGABLE · 2D/3D
 
 Estamos construyendo el proyecto de manera colaborativa. Esta versión permite probar mecánicas y proponer mejoras sobre una base de juego existente.
 
-## Edición comunidad · V0.4 RC4 (27/12/2026)
+## Edición comunidad · Laboratorio abierto V0.5 RC1 (27/12/2026)
 
 [▶ Jugar la versión actual](https://simworld-comunidad.vercel.app/) · [Código de la edición comunidad](https://github.com/ruminui/simworld-juego/tree/comunidad-v0.1/comunidad) · [Cómo aportar una idea](https://github.com/ruminui/simworld-juego/blob/comunidad-v0.1/comunidad/CONTRIBUIR.md)
 
-La edición que compartimos hoy incorpora mapa real de Mar del Plata con misiones y avatar, y el nuevo módulo **Industria**: cadenas simuladas de minería, petróleo y gas, seis organizaciones de referencia con fuentes corporativas públicas y cuatro registros oficiales. Los pedidos, costos y relaciones del juego son ficticios; no representan acuerdos reales. Las propuestas de nuevos actores quedan como borradores de revisión antes de incorporarse.
+La edición que compartimos hoy incorpora mapa real de Mar del Plata con misiones y avatar, y el nuevo módulo **Industria**: cadenas simuladas de minería, petróleo y gas, seis organizaciones de referencia con fuentes corporativas públicas y cuatro registros oficiales. Los pedidos, costos y relaciones del juego son ficticios; no representan acuerdos reales. Las propuestas de nuevos actores quedan como borradores de revisión antes de incorporarse. La nueva pestaña Feria agrega tres encuentros, seis stands de demostración y aportes revisables. [Alcance de la comunidad](https://github.com/ruminui/simworld-juego/blob/comunidad-v0.1/comunidad/ALCANCE-COMUNIDAD.md).
 
 Para trabajar sobre esta versión, usá la rama existente `comunidad-v0.1`; no hace falta crear otro repositorio. Las funciones anteriores de `main` quedan conservadas.
 
