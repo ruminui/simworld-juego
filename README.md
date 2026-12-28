@@ -17,7 +17,15 @@ EN DESARROLLO · PROTOTIPO JUGABLE · 2D/3D
 
 Estamos construyendo el proyecto de manera colaborativa. Esta versión permite probar mecánicas y proponer mejoras sobre una base de juego existente.
 
-## Qué podés probar
+## Edición comunidad · V0.4 RC4 (27/12/2026)
+
+[▶ Jugar la versión actual](https://simworld-comunidad.vercel.app/) · [Código de la edición comunidad](https://github.com/ruminui/simworld-juego/tree/comunidad-v0.1/comunidad) · [Cómo aportar una idea](https://github.com/ruminui/simworld-juego/blob/comunidad-v0.1/comunidad/CONTRIBUIR.md)
+
+La edición que compartimos hoy incorpora mapa real de Mar del Plata con misiones y avatar, y el nuevo módulo **Industria**: cadenas simuladas de minería, petróleo y gas, seis organizaciones de referencia con fuentes corporativas públicas y cuatro registros oficiales. Los pedidos, costos y relaciones del juego son ficticios; no representan acuerdos reales. Las propuestas de nuevos actores quedan como borradores de revisión antes de incorporarse.
+
+Para trabajar sobre esta versión, usá la rama existente `comunidad-v0.1`; no hace falta crear otro repositorio. Las funciones anteriores de `main` quedan conservadas.
+
+## Qué podés probar (base histórica de main)
 
 | Módulo | Experiencia actual |
 | :--- | :--- |
@@ -69,7 +77,7 @@ Somos un grupo de personas interesadas en desarrollar el proyecto. Las áreas y 
 - Trabajá en una rama separada para cada cambio.
 - Abrí un **Pull Request** y explicá qué mejora, cómo probarlo y qué falta.
 - Revisemos los aportes antes de integrarlos.
-- Usá datos ficticios y recursos propios o autorizados. No incluyas claves, contraseñas, información personal ni bases de datos reales.
+- Usá datos ficticios para la simulación y fuentes públicas documentadas o recursos propios/autorizados para los directorios. No incluyas claves, contraseñas, información personal ni bases privadas.
 
 ## Plantillas para aportar ideas
 
