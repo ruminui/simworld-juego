@@ -63,3 +63,36 @@ test('fair is a distinct local contribution pane and preserves industry and game
  $('fair-select').value='maritime';$('fair-select').onchange();assert.match($('fair-region').textContent,/Costa atlántica/);$('fair-name').value='Maqueta';$('fair-kind').value='Diseño';$('fair-idea').value='Mostrar diseño de muestra';$('fair-form').onsubmit({preventDefault(){}});assert.match($('fair-output').value,/PENDING_REVIEW/);assert.equal(storage.has('simworld-community-v1'),false);
  click(tabs.find(b=>b.dataset.tab==='industry'));assert.equal($('fair').hidden,true);assert.equal($('industry-atlas').hidden,false);
 });
+test('same game fair cooperation UI uses existing wallet, preserves blocks and reload',async()=>{
+ const f=fixture(),{$,tabs,click,storage}=f;await import('../app/main.mjs?social-ui');
+ click(tabs.find(b=>b.dataset.tab==='fair'));assert.equal($('social-actions').children.length,3);assert($('social-actions').children.every(x=>x.children.at(-1).disabled));
+ click($('social-business'));const open=$('business-card').children[0].children[2];click(open);click($('choices').children[0].children[2]);
+ click($('business-card').children[1]);let s=JSON.parse(storage.get('simworld-community-v1'));assert.equal(s.stock,20);
+ click($('social-actions').children.find(x=>x.children.at(-1).dataset.social==='barter').children.at(-1));
+ s=JSON.parse(storage.get('simworld-community-v1'));assert.equal(s.stock,17);assert.equal(s.reputation,8);assert.match($('social-feedback').textContent,/Aplicado/);assert($('social-actions').children.every(x=>x.children.at(-1).disabled));
+ click($('social-business'));click($('next'));click($('business-card').children[1]);assert.notEqual($('social-actions').children[2].children.at(-1).disabled,true);
+ click($('social-actions').children[2].children.at(-1));assert.equal(JSON.parse(storage.get('simworld-community-v1')).cooperation.length,2);
+ const saved=storage.get('simworld-community-v1');const reload=fixture({'simworld-community-v1':saved});await import('../app/main.mjs?social-reload');reload.click(reload.tabs.find(b=>b.dataset.tab==='fair'));assert.match(reload.$('social-score').textContent,/2\/3/);assert(reload.$('social-actions').children.every(x=>x.children.at(-1).disabled));assert.equal(reload.storage.get('simworld-community-v1'),saved);
+});
+test('district picker links real map anchors, overview center selection back to same fair wallet',async()=>{
+ const f=fixture(),{$,tabs,click,storage}=f;const original=global.fetch;global.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(new URL('../app/'+url.slice(2),import.meta.url)))});
+ try{
+ await import('../app/main.mjs?district-fair');click(tabs.find(b=>b.dataset.tab==='fair'));
+ assert.equal($('social-district').children.length,7);$('social-district').value='puerto';$('social-district').onchange();assert.match($('social-local-profile').textContent,/logística/);
+ await $('social-map').onclick();assert.match($('console-log').textContent,/Puerto/);assert.equal($('mdp-city').hidden,false);
+ click($('home')); // overview center positions from exact OSM projected coordinates and existing view transform.
+ const data=JSON.parse(fs.readFileSync(new URL('../app/mdp-roads.json',import.meta.url)));const p=data.places.find(p=>p[0]==='Constitución');const scale=Math.min(500/data.extent[0],340/data.extent[1])*.90;
+ $('mdp-city').emit('click',{clientX:250+(p[1]-data.extent[0]/2)*scale,clientY:340*.47+(p[2]-data.extent[1]/2)*scale});
+ assert.equal($('mdp-neighborhood-review').hidden,false);assert.match($('mdp-neighborhood-review').textContent,/Constitución/);click($('mdp-neighborhood-review'));
+ assert.equal($('fair').hidden,false);assert.equal($('social-district').value,'constitucion');assert.equal(storage.has('simworld-community-v1'),false);
+ click($('social-business'));click($('business-card').children[0].children[2]);click($('business-card').children[1]);$('social-district').value='constitucion';$('social-district').onchange();
+ click($('social-actions').children.find(x=>x.children.at(-1).dataset.social==='cooperate').children.at(-1));
+ const s=JSON.parse(storage.get('simworld-community-v1'));assert.equal(s.cash,1550);assert.equal(s.reputation,15);assert.equal(s.cooperation[0].district,'constitucion');assert.match($('social-local-goal').textContent,/logrado/);
+ }finally{global.fetch=original;}
+});
+test('real map canvas receives pointer input only in active city view',()=>{
+ const css=fs.readFileSync(new URL('../app/style.css',import.meta.url),'utf8');
+ assert.match(css,/#mdp-city\{[^}]*pointer-events:none/);
+ assert.match(css,/#map\.mdp-active #mdp-city\{[^}]*pointer-events:auto/);
+ assert.match(css,/#mdp-city\[hidden\][^}]*display:none!important/);
+});
