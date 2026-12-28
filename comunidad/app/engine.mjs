@@ -1,4 +1,5 @@
 import {DISTRICTS,DEFAULT_DISTRICT,validDistrict} from './districts.mjs';
+import {cleanNeighborhoodLedger,applyNeighborhood} from './neighborhood.mjs';
 export const PLACES=Object.freeze([
  {id:'hub',name:'Centro comunitario',kind:'Lugar',icon:'🏛️',description:'Un espacio ficticio para talleres e intercambios.',x:3,y:4},
  {id:'cafe',name:'Café del Puerto',kind:'Venta',icon:'☕',description:'Una esquina para montar un negocio de práctica.',x:6,y:5},
@@ -67,10 +68,12 @@ export function cleanState(raw){
  if(!raw.offers.every(o=>o&&TYPES.includes(o.kind)&&TITLES.includes(o.title)&&PLACES.some(p=>p.id===o.place)))return fresh();
  const restored={version:1,week:raw.week,cash:raw.cash,stock:raw.stock,price:raw.price,marketing:raw.marketing,owned:raw.owned,reputation:raw.reputation,history:raw.history.map(({week,sold,revenue,cost,profit,cash})=>({week,sold,revenue,cost,profit,cash})),offers:raw.offers.map(({kind,title,place})=>({kind,title,place}))};
  if(Object.hasOwn(raw,'cooperation'))restored.cooperation=cleanSocial(raw.cooperation,raw.week);
+ if(Object.hasOwn(raw,'neighborhoodEvents'))restored.neighborhoodEvents=cleanNeighborhoodLedger(raw.neighborhoodEvents,raw.week);
  return restored;
 }
 export function change(s,action,value){
  if(s.week>8)return s;
+ if(action==='neighborhood')return value&&typeof value==='object'?applyNeighborhood(s,value.eventId,value.choiceId):s;
  if(action==='community')return typeof value==='string'?applySocial(s,value):value&&typeof value==='object'&&validDistrict(value.district)?applySocial(s,value.id,value.district):s;
  if(action==='open'&&!s.owned&&s.cash>=400)return {...s,cash:s.cash-400,owned:true};
  if(action==='stock'&&s.owned&&[10,20].includes(value)&&s.cash>=value*12&&s.stock+value<=200)return {...s,cash:s.cash-value*12,stock:s.stock+value};

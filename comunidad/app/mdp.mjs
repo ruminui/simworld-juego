@@ -1,4 +1,5 @@
 import {districtAnchors} from './districts.mjs';
+import {createTrafficSampler,drawTraffic} from './traffic.mjs';
 // Real city data is separate and licensed ODbL. Artwork/game controls are original.
 import {paintAvatar} from './avatar.mjs';
 export {buildSiteLayer} from './mdp-sites.mjs';
@@ -58,14 +59,16 @@ export function walkCity(g,t,dx=0,dy=0,action=false){
  if(action){const e=t.edge===null?g.adj[t.node][0]?.id:t.edge;const street=g.data.names[g.segments[e]?.name]||'Calle sin nombre registrado';let p=null,d=Infinity;for(const a of g.data.places){const v=Math.hypot(a[1]-t.x,a[2]-t.y);if(v<d){d=v;p=a}}const site=g.sites?.near(t.x,t.y);t.log=street+' · '+(p?.[0]||'Mar del Plata')+(site?' · '+site.name:'')+' · referencia cartográfica, no navegación real.';}
  return true;
 }
-export function initCity(canvas,g,avatar){
+export function initCity(canvas,g,avatar,actorsCanvas=null,{trafficEnabled=true,onTraffic=()=>{}}={}){
  const c=canvas.getContext('2d');let w=0,h=0,ratio=1,scale=.6,flat=true,overview=false,last=null,a=avatar,rotation=0,frameKey='',hits=[],selectedDistrict=null;
- const d=g.data,ext=d.extent,anchors=districtAnchors(d);
- function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;ratio=Math.min(flat?1:1.5,globalThis.devicePixelRatio||1);canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));canvas.style.imageRendering=flat?'pixelated':'auto';frameKey='';render(last);}
- function render(t){if(!t||!w||!h)return;last=t;const key=[t.x,t.y,t.direction,t.walkFrame,scale,flat,overview,rotation,w,h,t.mission?.status,t.mission?.target?.node,selectedDistrict,a.hair,a.skin,a.outfit,a.style].join('|');if(key===frameKey)return;
+ const d=g.data,ext=d.extent,anchors=districtAnchors(d),traffic=createTrafficSampler(g),actorContext=actorsCanvas?.getContext('2d');
+ let projection=null,dynamicKey='',staticPaints=0,lastActorCount=0,showTraffic=!!trafficEnabled,eventDistricts=new Set();
+ function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;ratio=Math.min(flat?1:1.5,globalThis.devicePixelRatio||1);canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));canvas.style.imageRendering=flat?'pixelated':'auto';if(actorsCanvas){actorsCanvas.width=canvas.width;actorsCanvas.height=canvas.height;actorsCanvas.style.imageRendering=canvas.style.imageRendering;}frameKey='';dynamicKey='';render(last);}
+ function render(t){if(!t||!w||!h)return;last=t;const key=[t.x,t.y,t.direction,t.walkFrame,scale,flat,overview,rotation,w,h,t.mission?.status,t.mission?.target?.node,selectedDistrict,a.hair,a.skin,a.outfit,a.style].join('|');if(key===frameKey){renderActors(t);return;}
   const desktop=w>760,left=desktop?345:0,ww=w-left,cx=left+ww/2,cy=h*.47;
   const s=overview?Math.min(ww/ext[0],h/ext[1])*.90:scale,px=overview?ext[0]/2:t.x,py=overview?ext[1]/2:t.y,cs=Math.cos(rotation),sn=Math.sin(rotation),factor=flat?1:.70;
   const point=(x,y)=>{const dx=x-px,dy=y-py;return [cx+(dx*cs-dy*sn)*s,cy+(dx*sn+dy*cs)*s*factor]};
+  projection={point,px,py,s,span:Math.hypot(ww,h)/s/factor,left,ww};staticPaints++;
   c.setTransform(ratio,0,0,ratio,0,0);c.fillStyle='#8eb8a2';c.fillRect(0,0,w,h);
   const path=(pts,close=false)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));if(close)c.closePath();};
   // Coastline from OSM is south-to-north; seaward east side is filled.
@@ -89,15 +92,26 @@ export function initCity(canvas,g,avatar){
   if(!overview&&s>=.35){c.font='10px system-ui';c.strokeStyle='#e9f1d9';c.fillStyle='#3b554a';const names=new Set();
   for(const r of roads){if(!r.name||names.has(r.name)||r.len*s<42)continue;const [x,y]=point((r.p[0]+r.q[0])/2,(r.p[1]+r.q[1])/2);if(x<left+55||x>w-55||y<60||y>h-50||used.some(q=>Math.hypot(x-q[0],y-q[1])<82))continue;used.push([x,y]);names.add(r.name);c.strokeText(d.names[r.name],x,y-4);c.fillText(d.names[r.name],x,y-4);if(names.size>=12)break;}}
   // Symbolic center markers only; no invented neighborhood polygons or boundaries.
-  hits=[];if(overview){for(const anchor of anchors){const [ax,ay]=point(anchor.x,anchor.y);if(ax<left+8||ax>w-8||ay<8||ay>h-8)continue;hits.push({id:anchor.id,x:ax,y:ay});c.beginPath();c.arc(ax,ay,selectedDistrict===anchor.id?7:4,0,Math.PI*2);c.fillStyle=selectedDistrict===anchor.id?'#fff0a8':'#f3c35b';c.fill();c.lineWidth=1.5;c.strokeStyle='#3d493f';c.stroke();}}
-  const [x,y]=point(t.x,t.y);if(overview){c.beginPath();c.arc(x,y,5,0,2*Math.PI);c.fillStyle='#ac3150';c.fill();}else paintAvatar(c,x,y,Math.max(2,Math.min(3,Math.floor(ww/200))),a,t.direction,t.walkFrame);
-  frameKey=key;
+  hits=[];if(overview){for(const anchor of anchors){const [ax,ay]=point(anchor.x,anchor.y);if(ax<left+8||ax>w-8||ay<8||ay>h-8)continue;hits.push({id:anchor.id,x:ax,y:ay});c.beginPath();c.arc(ax,ay,selectedDistrict===anchor.id?7:4,0,Math.PI*2);c.fillStyle=selectedDistrict===anchor.id?'#fff0a8':'#f3c35b';c.fill();c.lineWidth=1.5;c.strokeStyle='#3d493f';c.stroke();if(eventDistricts.has(anchor.id)){c.beginPath();c.arc(ax+9,ay-9,6,0,Math.PI*2);c.fillStyle='#b64d24';c.fill();c.strokeStyle='#fff4dc';c.lineWidth=1;c.stroke();c.font='bold 9px system-ui';c.fillStyle='#fff';c.fillText('!',ax+9,ay-6);}}}
+  frameKey=key;dynamicKey='';renderActors(t);
  }
- return {resize,render,pickDistrict(clientX,clientY){
+ // Redraw only the lightweight transparent layer while the player is idle.
+ function renderActors(t){
+  if(!projection)return;const {point,px,py,s,span,left,ww}=projection;
+  const k=[frameKey,actorContext?t.ticks:0,actorContext?showTraffic:false,t.paused].join('|');if(k===dynamicKey)return;dynamicKey=k;
+  const ctx=actorContext||c;
+  if(actorContext){ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);}
+  const actors=actorContext&&showTraffic?traffic.sample({tick:t.ticks,centerX:px,centerY:py,span,scale:s,viewport:{left,top:0,right:w,bottom:h},project:point,overview,enabled:showTraffic,deliveryRoute:t.mission?.target?.route}):[];
+  drawTraffic(ctx,actors);
+  const [x,y]=point(t.x,t.y);if(overview){ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fillStyle='#ac3150';ctx.fill();}else paintAvatar(ctx,x,y,Math.max(2,Math.min(3,Math.floor(ww/200))),a,t.direction,t.walkFrame);
+  lastActorCount=actors.length;onTraffic(actors.length,showTraffic&&!overview);
+
+ }
+ return {resize,render,setEventDistricts(ids){eventDistricts=new Set(Array.isArray(ids)?ids.filter(id=>anchors.some(a=>a.id===id)):[]);frameKey='';render(last);},setTraffic(v){showTraffic=!!v;dynamicKey='';render(last);},metrics(){return {staticPaints,actorCount:lastActorCount,...traffic.metrics()}},pickDistrict(clientX,clientY){
   if(!overview||!Number.isFinite(clientX)||!Number.isFinite(clientY))return null;
   const bounds=canvas.getBoundingClientRect(),x=clientX-(bounds.left??0),y=clientY-(bounds.top??0);
   const nearest=hits.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).sort((a,b)=>a.d-b.d)[0];
   if(!nearest||nearest.d>22)return null;
   selectedDistrict=nearest.id;render(last);return nearest.id;
- },zoom(delta){overview=false;scale=Math.max(.08,Math.min(2.4,scale*(delta>0?1.45:.69)));render(last)},overview(){overview=!overview;rotation=0;render(last);return overview},setFlat(v){flat=v;resize()},rotate(){rotation=(rotation+.35)%(Math.PI*2);render(last)},setAvatar(v){a=v;render(last)}};
+ },zoom(delta){overview=false;scale=Math.max(.08,Math.min(2.4,scale*(delta>0?1.45:.69)));render(last)},fullOverview(){overview=true;rotation=0;render(last);return overview},overview(){overview=!overview;rotation=0;render(last);return overview},setFlat(v){flat=v;resize()},rotate(){rotation=(rotation+.35)%(Math.PI*2);render(last)},setAvatar(v){a=v;render(last)}};
 }
