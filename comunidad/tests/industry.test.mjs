@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SECTORS,CONDITIONS,quote,offers,freshIndustry,executeIndustry} from '../app/industry.mjs';
+const pick=(sector='mining',condition='normal',quantity=12)=>({sector,condition,quantity,supplier:SECTORS[sector].suppliers[0].id,logistics:SECTORS[sector].logistics[0].id});
+test('three sectors have distinct chains and exact margins',()=>{for(const k of Object.keys(SECTORS)){let p=pick(k),q=quote(p),s=SECTORS[k];assert(q.ok);assert.equal(q.revenue,p.quantity*s.price);assert.equal(q.profit,q.revenue-q.cost-q.penalty);assert.equal(q.days,s.suppliers[0].days+s.logistics[0].days+1)}});
+test('invalid quantities and unknown keys fail closed',()=>{for(const quantity of [NaN,Infinity,0,-1,1.5,101,'12'])assert.equal(quote({...pick(),quantity}).ok,false);assert.equal(quote({...pick(),sector:'__proto__'}).ok,false);assert.equal(quote({...pick(),condition:'__proto__'}).ok,false)});
+test('no cross-sector supplier or logistics',()=>{assert.equal(quote({...pick(),supplier:'g-local'}).ok,false);assert.equal(quote({...pick(),logistics:'p-hub'}).ok,false)});
+test('capacity and buyer order enforced',()=>{for(const k of Object.keys(SECTORS)){const p=pick(k,'normal',SECTORS[k].order+1);assert.equal(quote(p).ok,false);assert.equal(offers(k,p.quantity,p.condition).length,0)}});
+test('delays impose costs and deterministic late penalties',()=>{const normal=quote(pick('gas')),late=quote({...pick('gas','delay'),supplier:'g-dist',logistics:'g-hub'});assert(normal.ok&&late.ok&&late.late);assert.equal(late.penalty,180);assert(late.days>8)});
+test('comparison chooses highest valid profit for all scenarios',()=>{for(const k of Object.keys(SECTORS))for(const c of Object.keys(CONDITIONS)){const candidates=offers(k,12,c);assert.equal(candidates.length,4);assert(candidates.every((x,i)=>i===0||x.profit<=candidates[i-1].profit))}});
+test('contract changes only separate finite ledger',()=>{let s=freshIndustry(),prev=structuredClone(s);const result=executeIndustry(s,pick());assert(result.ok);assert.deepEqual(s,prev);assert.equal(result.state.balance,prev.balance+result.quote.profit);assert.equal(result.state.history.length,1)});
+test('no funds or capacity leaves exact original state',()=>{let s={...freshIndustry(),balance:1};assert.strictEqual(executeIndustry(s,pick()).state,s);assert.strictEqual(executeIndustry(s,{...pick(),quantity:99}).state,s)});
+test('twelve rounds then no additional execution',()=>{let s=freshIndustry();for(let i=0;i<12;i++){const r=executeIndustry(s,pick());assert(r.ok);s=r.state;}assert.equal(s.round,12);assert.strictEqual(executeIndustry(s,pick()).state,s)});

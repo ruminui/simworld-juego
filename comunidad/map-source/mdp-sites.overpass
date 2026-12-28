@@ -1,0 +1,5 @@
+[out:json][timeout:25];(
+way["building"]["amenity"~"^(marketplace|library|theatre|cinema|community_centre|arts_centre|university|college|townhall)$"](-38.14,-57.70,-37.88,-57.49);
+way["building"]["tourism"~"^(museum|gallery|attraction)$"](-38.14,-57.70,-37.88,-57.49);
+way["leisure"~"^(park|garden)$"]["name"](-38.14,-57.70,-37.88,-57.49);
+);out geom;
