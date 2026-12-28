@@ -58,3 +58,8 @@ test('public directory filters with selected industry and drafts an unsubmitted 
  $('industry-proposal-name').value='Proveedor ejemplo';$('industry-proposal-region').value='Buenos Aires';$('industry-proposal-source').value='https://empresa.test.ar/publico';$('industry-proposal').onsubmit({preventDefault(){}});const p=JSON.parse($('industry-proposal-json').value);assert.equal(p.status,'PENDING_REVIEW');assert.equal(p.sector,'gas');assert.equal(storage.has('simworld-community-v1'),false);
  $('industry-proposal-source').value='https://localhost/a';$('industry-proposal').onsubmit({preventDefault(){}});assert.equal($('industry-proposal-json').value,'');
 });
+test('fair is a distinct local contribution pane and preserves industry and game',async()=>{
+ const f=fixture(),{$,tabs,click,storage}=f;await import('../app/main.mjs?fair-ui');click(tabs.find(b=>b.dataset.tab==='fair'));assert.equal($('fair').hidden,false);assert.equal($('industry-atlas').hidden,true);assert.equal($('fair-stands').children.length,2);
+ $('fair-select').value='maritime';$('fair-select').onchange();assert.match($('fair-region').textContent,/Costa atlántica/);$('fair-name').value='Maqueta';$('fair-kind').value='Diseño';$('fair-idea').value='Mostrar diseño de muestra';$('fair-form').onsubmit({preventDefault(){}});assert.match($('fair-output').value,/PENDING_REVIEW/);assert.equal(storage.has('simworld-community-v1'),false);
+ click(tabs.find(b=>b.dataset.tab==='industry'));assert.equal($('fair').hidden,true);assert.equal($('industry-atlas').hidden,false);
+});

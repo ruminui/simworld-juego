@@ -22,3 +22,6 @@ Pruebas: 71/71 Node con lógica, UI DOM/canvas de prueba, service worker simulad
 
 ### V0.4 RC4 — Directorio abierto
 Seis organizaciones de referencia con fuente corporativa pública, cuatro registros oficiales sectoriales, filtro por rubro/rol/texto y formulario local para preparar aportes pendientes de revisión. No se atribuyen relaciones comerciales, precios, existencias ni acuerdos a las empresas. Los actores reales permanecen separados del simulador. Consultá [cómo contribuir](CONTRIBUIR.md). 79 pruebas Node superadas; las pruebas DOM usan fixture. Fuentes enlazadas en cada ficha; no se importaron ni redistribuyeron padrones completos.
+
+## V0.5 RC1 — Laboratorio abierto / Feria de ideas
+Propuesta candidata para diferenciar la edición de comunidad. Tres ferias temáticas (innovación local, economía del mar y cadenas productivas), seis stands ficticios, filtro, y un borrador local revisable. No es un marketplace ni conecta gemelos de empresas operativos. Ver [alcance de la comunidad](ALCANCE-COMUNIDAD.md). Se conservan las funciones y fuentes de V0.4 RC4. Pruebas 84/84 con DOM simulado; navegador real pendiente.
